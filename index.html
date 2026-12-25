@@ -148,7 +148,7 @@ function sendWhatsApp(id){
  window.open('https://wa.me/'+raw+'?text='+encodeURIComponent(msg),'_blank','noopener');
 }
 function addPayment(){let b=data.bills.find(x=>x.id===currentReceipt),amt=Math.max(0,+extraAmount.value||0);if(!b||!amt)return alert('Enter an amount.');b.received=Math.min(b.total,b.received+amt);b.method=extraMethod.value;save();openReceipt(b.id)}
-function renderSettings(){rateFields.innerHTML=Object.keys(units).map(s=>`<div class="field"><label>${s} per ${units[s]}</label><input type="number" min="0" step="0.01" id="rate_${Object.keys(units).indexOf(s)}" value="${data.rates[s]?.rate||0}"></div>`).join('');shopName.value=data.shop||'PRINT SHOP';document.getElementById('ratesForm').onsubmit=e=>{e.preventDefault();Object.keys(units).forEach((s,i)=>data.rates[s]={unit:units[s],rate:Math.max(0,+document.getElementById('rate_'+i).value||0)});save();alert('Rates saved.')}}
+function renderSettingsCore(){rateFields.innerHTML=Object.keys(units).map(s=>`<div class="field"><label>${s} per ${units[s]}</label><input type="number" min="0" step="0.01" id="rate_${Object.keys(units).indexOf(s)}" value="${data.rates[s]?.rate||0}"></div>`).join('');shopName.value=data.shop||'PRINT SHOP';document.getElementById('ratesForm').onsubmit=e=>{e.preventDefault();Object.keys(units).forEach((s,i)=>data.rates[s]={unit:units[s],rate:Math.max(0,+document.getElementById('rate_'+i).value||0)});save();alert('Rates saved.')}}
 function saveShopName(){data.shop=shopName.value.trim()||'PRINT SHOP';save();alert('Shop name saved.')}
 function backupData(){let blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='printshop-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();URL.revokeObjectURL(a.href)}
 function restoreData(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let d=JSON.parse(r.result);if(!Array.isArray(d.bills)||!d.rates)throw Error();if(confirm('Replace the records in this browser with this backup?')){data={...defaultData,...d};save();alert('Backup restored.')}}catch(err){alert('This backup file is not valid.')}};r.readAsText(f)}
@@ -2530,7 +2530,7 @@ function qrMarkup(b){
   if(!data.upi || billDue(b)<=0)return '';
   try{const qr=qrcode(0,'M');qr.addData(upiUri(b));qr.make();return `<div class="upi-box"><strong>Scan to pay ${money(billDue(b))}</strong><div>${qr.createSvgTag({cellSize:4,margin:16,scalable:true})}</div><div class="muted">UPI ID ${esc(data.upi)}</div></div>`;}catch(e){return '<p>Unable to generate UPI QR. Check the UPI ID in Settings.</p>';}
 }
-function openReceipt(id){
+function openReceiptCore(id){
   originalOpenReceipt(id);const b=data.bills.find(x=>x.id===id);if(!b)return;
   receiptContent.insertAdjacentHTML('beforeend',qrMarkup(b));
   const history=Array.isArray(b.payments)?b.payments:[];
@@ -2650,9 +2650,8 @@ resetExpense();expensePeriod('month');
 <script>
 const BRAND='PRINT SHOP BY KAMAL';
 data.shop=BRAND;
-const baseSettingsRender=renderSettings;
 function renderSettings(){
-  baseSettingsRender();
+  renderSettingsCore();
   shopName.value=BRAND;
   shopName.readOnly=true;
   shopName.setAttribute('aria-label','Business name, PRINT SHOP BY KAMAL');
@@ -2662,5 +2661,5 @@ document.title=BRAND;
 renderSettings();
 </script>
 
-<script id="personal-bill-message">const openReceiptWithStyle=openReceipt;const billGreetings=[  "Your idea, beautifully printed. Keep making cool things! ✨",  "A little ink, a big main-character moment. 🌈",  "Thanks for bringing your bright ideas our way! 💜",  "Fresh prints for whatever you dream up next. 🚀",  "Made with care, just for your next big idea. 🪄",  "Your creativity called. It looks great on paper! 🎨",  "Keep creating, keep glowing. We loved printing this! 🌟",  "Good ideas deserve a beautiful print. Thanks for choosing us! 💫",  "Printed with care and a little extra happy energy. ☀️",  "Here’s to ideas that go places. Thanks for stopping by! 🧡",  "Your next great idea starts right here. Happy creating! 💡",  "A fresh print for a fresh new plan. You’ve got this! 🌱"];function customerFirstName(name){return String(name||"friend").trim().split(/\s+/)[0]||"friend"}function stableGreetingIndex(b){const seed=String(b.no||b.id||"bill")+"|"+String(b.name||"");let h=2166136261;for(let i=0;i<seed.length;i++){h^=seed.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0)%billGreetings.length}function openReceipt(id){openReceiptWithStyle(id);const b=data.bills.find(x=>x.id===id);if(!b)return;const note=receiptContent.querySelector('div[style*="border-top:1px dashed"]');if(note){const name=customerFirstName(b.name);note.innerHTML='<span style="display:block;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#8174c8;margin-bottom:4px">A little note for '+esc(name)+'</span><span>'+esc(billGreetings[stableGreetingIndex(b)])+'</span>';note.setAttribute("aria-label","Personalised thank you message for "+name)}}</script>
+<script id="personal-bill-message">const billGreetings=[  "Your idea, beautifully printed. Keep making cool things! ✨",  "A little ink, a big main-character moment. 🌈",  "Thanks for bringing your bright ideas our way! 💜",  "Fresh prints for whatever you dream up next. 🚀",  "Made with care, just for your next big idea. 🪄",  "Your creativity called. It looks great on paper! 🎨",  "Keep creating, keep glowing. We loved printing this! 🌟",  "Good ideas deserve a beautiful print. Thanks for choosing us! 💫",  "Printed with care and a little extra happy energy. ☀️",  "Here’s to ideas that go places. Thanks for stopping by! 🧡",  "Your next great idea starts right here. Happy creating! 💡",  "A fresh print for a fresh new plan. You’ve got this! 🌱"];function customerFirstName(name){return String(name||"friend").trim().split(/\s+/)[0]||"friend"}function stableGreetingIndex(b){const seed=String(b.no||b.id||"bill")+"|"+String(b.name||"");let h=2166136261;for(let i=0;i<seed.length;i++){h^=seed.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0)%billGreetings.length}function openReceipt(id){openReceiptCore(id);const b=data.bills.find(x=>x.id===id);if(!b)return;const note=receiptContent.querySelector('div[style*="border-top:1px dashed"]');if(note){const name=customerFirstName(b.name);note.innerHTML='<span style="display:block;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#8174c8;margin-bottom:4px">A little note for '+esc(name)+'</span><span>'+esc(billGreetings[stableGreetingIndex(b)])+'</span>';note.setAttribute("aria-label","Personalised thank you message for "+name)}}</script>
 </body></html>
